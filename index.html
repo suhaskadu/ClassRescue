@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassRescue — Live Timetable Fixer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">CR</div>
+        <div>
+          <h1>ClassRescue</h1>
+          <p class="subtitle">AI-assisted, clash-free timetable recovery</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="clashBadge" class="status-pill ok" title="Independent deterministic clash check">
+          0 Clashes Verified
+        </span>
+        <button id="undoBtn" class="btn btn-ghost" type="button" disabled>Undo</button>
+        <button id="resetBtn" class="btn btn-ghost" type="button">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <!-- Left Column: Live Timetable + Free Resource Registry -->
+    <section class="main-col">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Today's Timetable</h2>
+            <p class="card-hint">10:00 AM – 1:00 PM · Changes highlight automatically</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="timetable">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Class</th>
+                <th>Subject</th>
+                <th>Faculty</th>
+                <th>Room</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="timetableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="legend" aria-label="Status color guide">
+          <span class="legend-item"><i class="dot dot-normal"></i>Scheduled</span>
+          <span class="legend-item"><i class="dot dot-updated"></i>Updated</span>
+          <span class="legend-item"><i class="dot dot-repaired"></i>Repaired</span>
+          <span class="legend-item"><i class="dot dot-rescheduled"></i>Rescheduled</span>
+          <span class="legend-item"><i class="dot dot-unresolved"></i>No Solution</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Available Resources</h2>
+            <p class="card-hint">A teacher or room is free only during the periods listed below</p>
+          </div>
+        </div>
+        <div id="resourceGrid" class="resource-grid"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Input + Explanation + Notice + Log -->
+    <aside class="side-col">
+      <div class="card">
+        <div class="card-header">
+          <h2>Report a Disruption</h2>
+        </div>
+
+        <form id="disruptionForm" class="input-form">
+          <textarea
+            id="messageInput"
+            rows="2"
+            placeholder='e.g. "Patil sir is on leave after 11" or "Lab 2 PCs are down today"'
+            aria-label="Describe the timetable disruption"
+          ></textarea>
+          <button id="submitBtn" class="btn btn-primary btn-block" type="submit">
+            Fix Timetable
+          </button>
+        </form>
+
+        <div class="examples-box" id="exampleChips">
+          <div class="example-group">
+            <div class="chips-label">Faculty Examples</div>
+            <div class="chips">
+              <button type="button" class="chip" data-msg="Prof. Patil is on leave after 11">Prof. Patil leave after 11</button>
+              <button type="button" class="chip" data-msg="Prof. Patil won't be there post 11">Prof. Patil post 11</button>
+              <button type="button" class="chip" data-msg="Prof. Patil is absent at 10">Prof. Patil absent at 10</button>
+              <button type="button" class="chip" data-msg="Prof. Patil is on leave today">Prof. Patil leave today</button>
+              <button type="button" class="chip" data-msg="Prof. Kulkarni is on leave today">Prof. Kulkarni leave today</button>
+              <button type="button" class="chip" data-msg="Prof. Kulkarni unavailable 11 to 12">Prof. Kulkarni 11–12</button>
+              <button type="button" class="chip" data-msg="Prof. Joshi is on leave today">Prof. Joshi leave today</button>
+              <button type="button" class="chip" data-msg="Prof. Joshi won't come after 11">Prof. Joshi after 11</button>
+              <button type="button" class="chip" data-msg="Prof. Deshmukh is on leave today">Prof. Deshmukh leave today</button>
+            </div>
+          </div>
+
+          <div class="example-group">
+            <div class="chips-label">Room &amp; Lab Examples</div>
+            <div class="chips">
+              <button type="button" class="chip" data-msg="Lab 2 PCs are down today">Lab 2 PCs down today</button>
+              <button type="button" class="chip" data-msg="Lab 1 is unavailable at 12">Lab 1 unavailable at 12</button>
+              <button type="button" class="chip" data-msg="Room 301 is needed at 10">Room 301 needed at 10</button>
+              <button type="button" class="chip" data-msg="Room 302 is needed from 11 to 12">Room 302 needed 11–12</button>
+              <button type="button" class="chip" data-msg="Room 303 is booked today">Room 303 booked today</button>
+            </div>
+          </div>
+
+          <div class="example-group">
+            <div class="chips-label">Unclear Message Checks</div>
+            <div class="chips">
+              <button type="button" class="chip" data-msg="Sir is absent">Sir is absent</button>
+              <button type="button" class="chip" data-msg="Prof. Patil is on leave">Prof. Patil (no time)</button>
+              <button type="button" class="chip" data-msg="Lab is broken">Lab is broken</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultCard" class="card hidden">
+        <div class="card-header">
+          <h2 id="resultTitle">Update Summary</h2>
+        </div>
+        <div id="resultBody"></div>
+      </div>
+
+      <div id="noticeCard" class="card hidden">
+        <div class="card-header">
+          <h2>Student Notice</h2>
+          <button id="copyNoticeBtn" class="btn btn-small btn-ghost" type="button">Copy Notice</button>
+        </div>
+        <pre id="noticeText" class="notice-box"></pre>
+      </div>
+
+      <div id="historyCard" class="card hidden">
+        <div class="card-header">
+          <h2>Active Disruptions</h2>
+        </div>
+        <div id="disruptionList" class="disruption-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="solver.js"></script>
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
